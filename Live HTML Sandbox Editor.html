@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live HTML, CSS & JS Code Sandbox</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            950: '#0a0f1a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbars & pixel-aligned syntax highlighting layer */
+        .editor-font {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-ligatures: none;
+            letter-spacing: 0px;
+            tab-size: var(--tab-size, 2);
+            -moz-tab-size: var(--tab-size, 2);
+        }
+        #highlightLayer, #codeEditor {
+            margin: 0;
+            padding: 1rem;
+            border: 0;
+            box-sizing: border-box;
+            line-height: 1.625;
+            overflow-wrap: break-word;
+            word-break: normal;
+        }
+        #codeEditor {
+            color: transparent;
+            background: transparent;
+            caret-color: #818cf8;
+            z-index: 2;
+        }
+        .light-theme #codeEditor {
+            caret-color: #4f46e5;
+        }
+        #highlightLayer {
+            z-index: 1;
+            pointer-events: none;
+        }
+        .wrap-on #highlightLayer, .wrap-on #codeEditor {
+            white-space: pre-wrap;
+        }
+        .wrap-off #highlightLayer, .wrap-off #codeEditor {
+            white-space: pre;
+        }
+        /* Syntax token colors (Dark Mode default) */
+        .tok-comment { color: #64748b; font-style: italic; }
+        .tok-doctype { color: #94a3b8; font-weight: 500; }
+        .tok-bracket { color: #64748b; }
+        .tok-tag { color: #f472b6; font-weight: 500; }
+        .tok-attr { color: #38bdf8; }
+        .tok-string { color: #a3e635; }
+        .tok-entity { color: #fbbf24; }
+        .tok-kw { color: #c084fc; font-weight: 500; }
+        .tok-num { color: #fb923c; }
+        .tok-prop { color: #67e8f9; }
+
+        /* Light Mode overrides */
+        .light-theme .tok-comment { color: #64748b; }
+        .light-theme .tok-doctype { color: #475569; }
+        .light-theme .tok-bracket { color: #94a3b8; }
+        .light-theme .tok-tag { color: #db2777; }
+        .light-theme .tok-attr { color: #0284c7; }
+        .light-theme .tok-string { color: #16a34a; }
+        .light-theme .tok-entity { color: #d97706; }
+        .light-theme .tok-kw { color: #7c3aed; }
+        .light-theme .tok-num { color: #ea580c; }
+        .light-theme .tok-prop { color: #0891b2; }
+
+        /* Thin subtle scrollbars */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.55); }
+    </style>
+</head>
+<body id="appBody" class="bg-slate-950 text-slate-200 font-sans h-screen flex flex-col overflow-hidden selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Top Navigation & IDE Toolbar -->
+    <header id="topHeader" class="bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
+        <!-- Brand & Title -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+                <i data-lucide="code-2" class="w-4 h-4 text-white"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-1.5">
+                    <h1 class="text-sm sm:text-base font-bold tracking-tight leading-none">CodePlay Studio</h1>
+                    <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hidden sm:inline">IDE</span>
+                </div>
+                <p class="text-[11px] text-slate-400 hidden md:block mt-0.5">HTML5, CSS3 &amp; JS Live Sandbox</p>
+            </div>
+        </div>
+
+        <!-- Center Controls: Mode, Template Selector, Format, Auto-Run & Run -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <!-- Single-File vs Multi-File Mode Toggle -->
+            <div class="flex items-center bg-slate-950/90 p-0.5 rounded-lg border border-slate-700/80" title="Switch between Single-File HTML and Multi-File (HTML/CSS/JS) mode">
+                <button id="modeSingleBtn" type="button" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 text-white transition cursor-pointer">Single HTML</button>
+                <button id="modeMultiBtn" type="button" class="px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer">Multi-File</button>
+            </div>
+
+            <!-- Starter Templates Dropdown -->
+            <div class="relative flex items-center">
+                <i data-lucide="file-code" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none"></i>
+                <select id="templateSelect" aria-label="Select Starter Template" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg pl-8 pr-7 py-1.5 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition cursor-pointer appearance-none">
+                    <option value="boilerplate" selected>Starter Template</option>
+                    <option value="welcome">Interactive Card Demo</option>
+                    <option value="canvas">HTML5 Canvas Demo</option>
+                </select>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 pointer-events-none"></i>
+            </div>
+
+            <!-- Format / Beautify Button -->
+            <button id="formatBtn" type="button" title="Beautify / Format Code (Ctrl/Cmd+Shift+F)" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span class="hidden xl:inline">Format</span>
+            </button>
+
+            <!-- Auto-Update Toggle -->
+            <label class="flex items-center gap-1.5 bg-slate-800/80 border border-slate-700/80 px-2.5 py-1.5 rounded-lg cursor-pointer select-none hover:bg-slate-800 transition" title="Automatically run code as you type">
+                <input type="checkbox" id="autoUpdateToggle" checked class="sr-only peer">
+                <div class="w-7 h-4 bg-slate-700 rounded-full peer peer-checked:bg-indigo-600 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-3"></div>
+                <span class="text-xs font-medium text-slate-300 hidden sm:inline">Auto-Run</span>
+            </label>
+
+            <!-- Manual Run Button -->
+            <button id="runBtn" type="button" title="Run Preview (Ctrl/Cmd+Enter)" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-md shadow-emerald-600/20 transition cursor-pointer">
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                <span>Run</span>
+            </button>
+        </div>
+
+        <!-- Right Controls: Undo/Redo, Find, Settings, Reset, Clear & Export -->
+        <div class="flex items-center gap-1.5 relative">
+            <!-- Undo / Redo -->
+            <div class="hidden sm:flex items-center bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
+                <button id="undoBtn" type="button" title="Undo (Ctrl/Cmd+Z)" class="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700 disabled:opacity-40 transition cursor-pointer">
+                    <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                </button>
+                <div class="w-px h-4 bg-slate-700"></div>
+                <button id="redoBtn" type="button" title="Redo (Ctrl/Cmd+Y)" class="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700 disabled:opacity-40 transition cursor-pointer">
+                    <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <!-- Find & Replace Toggle -->
+            <button id="findToggleBtn" type="button" title="Find & Replace (Ctrl/Cmd+F)" class="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                <span class="hidden xl:inline">Find</span>
+            </button>
+
+            <!-- Editor Settings Popover Trigger -->
+            <div class="relative">
+                <button id="settingsBtn" type="button" title="Editor Settings" class="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">
+                    <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                    <span class="hidden xl:inline">Settings</span>
+                </button>
+
+                <!-- Settings Dropdown Popover -->
+                <div id="settingsPopover" class="hidden absolute right-0 mt-2 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3.5 z-50 text-xs text-slate-200 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                        <span class="font-semibold text-slate-100 flex items-center gap-1.5">
+                            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-indigo-400"></i> Editor Preferences
+                        </span>
+                        <button id="closeSettingsBtn" type="button" class="text-slate-400 hover:text-white p-0.5 rounded cursor-pointer">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Font Size -->
+                    <div class="flex items-center justify-between">
+                        <label for="fontSizeSelect" class="text-slate-300">Font Size</label>
+                        <select id="fontSizeSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <option value="12">12px</option>
+                            <option value="13">13px</option>
+                            <option value="14" selected>14px</option>
+                            <option value="16">16px</option>
+                            <option value="18">18px</option>
+                            <option value="20">20px</option>
+                        </select>
+                    </div>
+
+                    <!-- Tab Size -->
+                    <div class="flex items-center justify-between">
+                        <label for="tabSizeSelect" class="text-slate-300">Tab Size</label>
+                        <select id="tabSizeSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <option value="2" selected>2 Spaces</option>
+                            <option value="4">4 Spaces</option>
+                        </select>
+                    </div>
+
+                    <!-- Word Wrap -->
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-slate-300">Word Wrap</span>
+                        <input type="checkbox" id="wordWrapToggle" class="accent-indigo-500 w-4 h-4 rounded cursor-pointer">
+                    </label>
+
+                    <!-- Auto-Close HTML Tags -->
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-slate-300">Auto-Close HTML Tags</span>
+                        <input type="checkbox" id="autoCloseTagsToggle" checked class="accent-indigo-500 w-4 h-4 rounded cursor-pointer">
+                    </label>
+
+                    <!-- Dark / Light Theme -->
+                    <div class="flex items-center justify-between pt-1 border-t border-slate-800">
+                        <span class="text-slate-300">Editor Theme</span>
+                        <button id="themeToggleBtn" type="button" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">
+                            <i id="themeIcon" data-lucide="moon" class="w-3.5 h-3.5 text-indigo-400"></i>
+                            <span id="themeLabel">Dark</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <button id="resetBtn" type="button" title="Reset to current template" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span class="hidden md:inline">Reset</span>
+            </button>
+
+            <button id="clearBtn" type="button" title="Reset back to clean Starter Template" class="flex items-center gap-1.5 bg-slate-800 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-700 hover:border-rose-800/60 transition cursor-pointer">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span class="hidden md:inline">Clear</span>
+            </button>
+
+            <button id="downloadBtn" type="button" title="Download as .html file (Ctrl/Cmd+S)" class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-md shadow-indigo-600/20 transition cursor-pointer">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Export</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile View Switcher (Visible only on small screens) -->
+    <div id="mobileTabBar" class="flex lg:hidden bg-slate-900 border-b border-slate-800 p-1.5 gap-1.5 shrink-0">
+        <button id="mobileTabEditor" type="button" class="flex-1 py-1.5 text-xs font-semibold rounded-md bg-indigo-600 text-white flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="code" class="w-3.5 h-3.5"></i> Code Editor
+        </button>
+        <button id="mobileTabPreview" type="button" class="flex-1 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i> Live Preview
+        </button>
+    </div>
+
+    <!-- Main Split-Pane Workspace -->
+    <main id="workspace" class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+        
+        <!-- Left Pane: Code Editor -->
+        <section id="editorPane" class="w-full lg:w-1/2 h-full flex flex-col bg-slate-950 border-r border-slate-800 min-w-[260px]">
+            <!-- Editor File Tabs & Snippet Palette Trigger -->
+            <div id="editorSubHeader" class="bg-slate-900/80 border-b border-slate-800 px-3 py-1.5 flex items-center justify-between text-xs text-slate-400 shrink-0 gap-2">
+                <!-- File Tabs (Single-file shows index.html; Multi-file shows index.html, style.css, script.js) -->
+                <div id="fileTabsContainer" class="flex items-center gap-1.5 overflow-x-auto">
+                    <button type="button" data-file="html" class="file-tab active flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800 text-slate-200 font-mono text-xs font-medium border border-slate-700/80 cursor-pointer">
+                        <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+                        <span>index.html</span>
+                    </button>
+                    <button type="button" data-file="css" class="file-tab hidden flex items-center gap-1.5 px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 font-mono text-xs font-medium border border-transparent cursor-pointer">
+                        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                        <span>style.css</span>
+                    </button>
+                    <button type="button" data-file="js" class="file-tab hidden flex items-center gap-1.5 px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 font-mono text-xs font-medium border border-transparent cursor-pointer">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span>script.js</span>
+                    </button>
+                    <span id="charCount" class="text-[11px] text-slate-500 ml-1 shrink-0">0 chars</span>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <!-- HTML5 Tag Snippets Dropdown -->
+                    <div class="relative">
+                        <button id="snippetsBtn" type="button" class="hover:text-white flex items-center gap-1 px-2 py-1 rounded-md bg-slate-800/90 hover:bg-slate-800 border border-slate-700/80 transition cursor-pointer" title="Insert common HTML5 snippets">
+                            <i data-lucide="blocks" class="w-3 h-3 text-indigo-400"></i>
+                            <span>Snippets</span>
+                            <i data-lucide="chevron-down" class="w-3 h-3"></i>
+                        </button>
+                        <div id="snippetsMenu" class="hidden absolute right-0 mt-1.5 w-52 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5 z-40 grid grid-cols-2 gap-1 text-xs font-mono">
+                            <button type="button" data-snippet="<div></div>" data-offset="5" class="snippet-item text-left px-2 py-1.5 rounded-lg hover:bg-indigo-600/30 text-slate-200 cursor-pointer">&lt;div&gt;</button>
+                            <button type="button" data-snippet="<span></span>" data-offset="6" class="snippet-item text-left px-2 py-1.5 rounded-lg hover:bg-indigo-600/30 text-slate-200 cursor-pointer">&lt;span&gt;</button>
+                            <button type="button" data-snippet='<a href=""></a>' data-offset="9" class="snippet-item text-left px-2 py-1.5 rounded-lg hover:bg-indigo-600/30 text-slate-200 cursor-pointer">&lt;a href&gt;</button>
+                            <button type="button" data-snippet='<img src="" alt="">' data-offset="10" class="snippet-item text-left px-2 py-1.5 rounded-lg hover:bg-indigo-600/30 text-slate-200 cursor-pointer">&lt;img&gt;</button>
+                            <button type="button" data-snippet='<button type="button"></button>' data-offset="21" class="snippet-item text-left px-2 py-1.5 rounded-lg hover:bg-indigo-600/30 text-slate-200 cursor-pointer">&lt;button&gt;</button>
+                            <button type="button" data-snippet='<input type="text" placeholder="">' data-offset="32" class="snippet-item text-left px-2 py-1.5 rounded-lg hover:bg-indigo-600/30 text-slate-200 cursor-pointer">&lt;input&gt;</button>
+                            <button type="button" data-snippet="<form>\n  \n</form>" data-offset="9" class="snippet-item text-left px-2 py-1.5 rounded-lg hover:bg-indigo-600/30 text-slate-200 cursor-pointer">&lt;form&gt;</button>
+                            <button type="button" data-snippet="<ul>\n  <li></li>\n</ul>" data-offset="11" class="snippet-item text-left px-2 py-1.5 rounded-lg hover:bg-indigo-600/30 text-slate-200 cursor-pointer">&lt;ul/li&gt;</button>
+                            <button type="button" data-snippet="<table>\n  <tr>\n    <td></td>\n  </tr>\n</table>" data-offset="21" class="snippet-item text-left px-2 py-1.5 rounded-lg hover:bg-indigo-600/30 text-slate-200 cursor-pointer">&lt;table&gt;</button>
+                            <button type="button" data-snippet="<style>\n  \n</style>" data-offset="10" class="snippet-item text-left px-2 py-1.5 rounded-lg hover:bg-indigo-600/30 text-sky-300 cursor-pointer">&lt;style&gt;</button>
+                            <button type="button" data-snippet="<script>\n  \n</script>" data-offset="11" class="snippet-item text-left px-2 py-1.5 rounded-lg hover:bg-indigo-600/30 text-amber-300 cursor-pointer">&lt;script&gt;</button>
+                            <button type="button" data-snippet='<link rel="stylesheet" href="">' data-offset="28" class="snippet-item text-left px-2 py-1.5 rounded-lg hover:bg-indigo-600/30 text-emerald-300 cursor-pointer">&lt;link&gt;</button>
+                        </div>
+                    </div>
+
+                    <button id="copyCodeBtn" type="button" class="hover:text-white flex items-center gap-1 px-2 py-1 rounded-md bg-slate-800/90 hover:bg-slate-800 border border-slate-700/80 transition cursor-pointer" title="Copy code to clipboard">
+                        <i data-lucide="copy" class="w-3 h-3"></i>
+                        <span>Copy</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Collapsible Find & Replace Bar (Ctrl/Cmd+F) -->
+            <div id="findReplaceBar" class="hidden bg-slate-900 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center gap-2 text-xs shrink-0">
+                <div class="flex items-center gap-1.5 flex-1 min-w-[160px]">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    <input id="findInput" type="text" placeholder="Find..." class="w-full bg-slate-950 border border-slate-700 rounded-md px-2 py-1 text-slate-200 focus:outline-none focus:border-indigo-500 font-mono text-xs">
+                    <span id="findMatchCount" class="text-[11px] text-slate-400 font-mono whitespace-nowrap px-1">0/0</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button id="findPrevBtn" type="button" title="Previous Match" class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>
+                    <button id="findNextBtn" type="button" title="Next Match" class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>
+                </div>
+                <div class="flex items-center gap-1.5 flex-1 min-w-[160px]">
+                    <input id="replaceInput" type="text" placeholder="Replace with..." class="w-full bg-slate-950 border border-slate-700 rounded-md px-2 py-1 text-slate-200 focus:outline-none focus:border-indigo-500 font-mono text-xs">
+                    <button id="replaceOneBtn" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium whitespace-nowrap cursor-pointer">Replace</button>
+                    <button id="replaceAllBtn" type="button" class="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-medium whitespace-nowrap cursor-pointer">All</button>
+                </div>
+                <button id="closeFindBtn" type="button" title="Close Find & Replace (Esc)" class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <!-- Quick-Insert Symbol Shortcut Bar -->
+            <div id="symbolToolbar" aria-label="Quick-Insert Code Symbols" class="bg-slate-900/95 border-b border-slate-800 px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto shrink-0 select-none">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 mr-1 hidden sm:inline shrink-0">Symbols:</span>
+                <button type="button" data-insert="<" data-pair=">" title="Angle brackets <> (auto-closes)" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">&lt;</button>
+                <button type="button" data-insert=">" title="Greater than >" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">&gt;</button>
+                <button type="button" data-insert="/" title="Forward slash /" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">/</button>
+                <button type="button" data-insert="</>" data-cursor-offset="2" title="Closing tag </>" class="sym-btn px-2.5 py-1 rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-indigo-300 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">&lt;/&gt;</button>
+                <button type="button" data-insert="=" title="Equals =" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">=</button>
+                <button type="button" data-insert='"' data-pair='"' title='Double quotes "" (auto-closes)' class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-amber-300 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">"</button>
+                <button type="button" data-insert="'" data-pair="'" title="Single quotes '' (auto-closes)" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-amber-300 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">'</button>
+                <button type="button" data-insert="(" data-pair=")" title="Parentheses () (auto-closes)" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">(</button>
+                <button type="button" data-insert="{" data-pair="}" title="Curly braces {} (auto-closes)" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">{</button>
+                <button type="button" data-insert="[" data-pair="]" title="Square brackets [] (auto-closes)" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">[</button>
+                <button type="button" data-insert="+" title="Plus +" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">+</button>
+                <button type="button" data-insert="-" title="Minus / Hyphen -" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">-</button>
+                <button type="button" data-insert="*" title="Asterisk *" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">*</button>
+                <button type="button" data-insert=";" title="Semicolon ;" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">;</button>
+                <button type="button" data-insert=":" title="Colon :" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">:</button>
+                <button type="button" data-insert="!" title="Exclamation !" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">!</button>
+                <button type="button" data-insert="&" title="Ampersand &" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">&amp;</button>
+                <button type="button" data-insert="#" title="Hash #" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">#</button>
+                <button type="button" data-insert="_" title="Underscore _" class="sym-btn px-2.5 py-1 min-w-[2rem] rounded-md bg-slate-800 hover:bg-indigo-600/80 active:scale-95 text-slate-200 hover:text-white font-mono text-xs font-medium border border-slate-700/80 transition cursor-pointer shrink-0">_</button>
+            </div>
+
+            <!-- Code Editor Container with Synchronized Line Numbers & Syntax Highlighting -->
+            <div id="editorSurface" class="relative flex-1 flex overflow-hidden editor-font text-sm wrap-off">
+                <!-- Line Numbers Gutter -->
+                <div id="lineNumbers" aria-hidden="true" class="bg-slate-900/50 text-slate-500 text-right select-none py-4 px-3 border-r border-slate-800/70 overflow-hidden shrink-0 min-w-[3.25rem]" style="line-height: 1.625;">
+                    1
+                </div>
+
+                <!-- Overlay Wrapper for Syntax Highlighting + Transparent Textarea -->
+                <div class="relative flex-1 h-full overflow-hidden">
+                    <pre id="highlightLayer" aria-hidden="true" class="absolute inset-0 w-full h-full overflow-hidden text-slate-100 select-none"></pre>
+                    <textarea 
+                        id="codeEditor" 
+                        spellcheck="false" 
+                        autocapitalize="off" 
+                        autocomplete="off" 
+                        autocorrect="off"
+                        placeholder="Write your HTML, CSS, and JS code here..."
+                        class="absolute inset-0 w-full h-full resize-none focus:outline-none overflow-auto selection:bg-indigo-500/35"
+                    ></textarea>
+                </div>
+            </div>
+
+            <!-- Editor Footer Status Bar -->
+            <div id="editorFooter" class="bg-slate-900 border-t border-slate-800 px-3 py-1 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
+                <div class="flex items-center gap-3">
+                    <span id="cursorPos">Ln 1, Col 1</span>
+                    <span id="activeLangBadge" class="uppercase font-mono text-indigo-400">HTML5</span>
+                    <span id="indentBadge">Spaces: 2</span>
+                </div>
+                <div class="text-slate-500 hidden sm:flex items-center gap-2">
+                    <span><kbd class="px-1 py-0.5 bg-slate-800 rounded text-slate-300 font-mono text-[10px]">Ctrl+F</kbd> Find</span>
+                    <span><kbd class="px-1 py-0.5 bg-slate-800 rounded text-slate-300 font-mono text-[10px]">Shift+Alt+F</kbd> Format</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Draggable Resizer Handle (Desktop Only) -->
+        <div id="resizer" title="Drag to resize panes" class="hidden lg:flex w-1.5 bg-slate-900 hover:bg-indigo-500/80 active:bg-indigo-500 cursor-col-resize items-center justify-center transition-colors shrink-0 group z-10">
+            <div class="w-0.5 h-8 bg-slate-700 group-hover:bg-white rounded-full"></div>
+        </div>
+
+        <!-- Right Pane: Live Preview Sandbox + Live Console -->
+        <section id="previewPane" class="hidden lg:flex w-full lg:w-1/2 h-full flex-col bg-slate-900 min-w-[260px]">
+            <!-- Preview Toolbar & Viewport Switcher -->
+            <div id="previewHeader" class="bg-slate-900 border-b border-slate-800 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <span id="statusIndicator" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span class="text-xs font-medium text-slate-300">Live Preview</span>
+                    <span id="viewportDimensions" class="text-[11px] font-mono text-slate-500 hidden sm:inline">100%</span>
+                </div>
+
+                <!-- Responsive Viewport Switcher -->
+                <div class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800">
+                    <button type="button" data-viewport="desktop" class="viewport-btn active bg-slate-800 text-white px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition cursor-pointer" title="Desktop View (100%)">
+                        <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Desktop</span>
+                    </button>
+                    <button type="button" data-viewport="tablet" class="viewport-btn text-slate-400 hover:text-slate-200 px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition cursor-pointer" title="Tablet View (768px)">
+                        <i data-lucide="tablet" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Tablet</span>
+                    </button>
+                    <button type="button" data-viewport="mobile" class="viewport-btn text-slate-400 hover:text-slate-200 px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition cursor-pointer" title="Mobile View (375px)">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Mobile</span>
+                    </button>
+                </div>
+
+                <!-- Refresh & Open in New Window Buttons -->
+                <div class="flex items-center gap-1">
+                    <button id="refreshPreviewBtn" type="button" title="Reload Preview" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition cursor-pointer">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button id="openNewWindowBtn" type="button" title="Open Preview in New Window" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition cursor-pointer">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sandboxed Iframe Container -->
+            <div id="iframeWrapper" class="flex-1 bg-slate-950/90 overflow-auto flex justify-center items-start p-0 transition-all duration-300 relative min-h-0">
+                <!-- Overlay shown while dragging resizer so iframe doesn't steal mouse events -->
+                <div id="dragOverlay" class="hidden absolute inset-0 z-20 cursor-col-resize"></div>
+                
+                <!-- Browser Window Frame with Dynamic Title Bar & Simulated URL Bar -->
+                <div id="browserWindow" class="w-full h-full flex flex-col bg-white overflow-hidden transition-all duration-300 shadow-2xl">
+                    <!-- Realistic Browser Tab / Title Bar -->
+                    <div class="bg-slate-200 border-b border-slate-300 px-3 pt-2 flex items-end justify-between gap-2 shrink-0 select-none">
+                        <div class="flex items-end gap-3 min-w-0">
+                            <!-- Window Control Dots -->
+                            <div class="flex items-center gap-1.5 pb-2.5 shrink-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-400 border border-rose-500/40"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-amber-500/40"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 border border-emerald-500/40"></span>
+                            </div>
+
+                            <!-- Active Browser Tab Displaying <title> -->
+                            <div class="bg-white text-slate-700 px-3 py-1.5 rounded-t-lg border-t border-x border-slate-300/80 flex items-center gap-2 max-w-[210px] sm:max-w-[270px] shadow-sm relative -mb-px">
+                                <i data-lucide="globe" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i>
+                                <span id="browserTabTitle" class="text-xs font-medium truncate">Untitled Page</span>
+                            </div>
+                        </div>
+
+                        <!-- Live Pixel Readout in Chrome Bar -->
+                        <span id="liveFramePixelSize" class="text-[10px] font-mono text-slate-500 pb-2 shrink-0"></span>
+                    </div>
+
+                    <!-- Simulated Address / URL Bar -->
+                    <div class="bg-slate-100 border-b border-slate-300/90 px-2.5 py-1.5 flex items-center gap-2 shrink-0 select-none">
+                        <button id="barReloadBtn" type="button" title="Reload Page" class="text-slate-500 hover:text-slate-800 p-1 rounded hover:bg-slate-200/80 transition cursor-pointer">
+                            <i data-lucide="rotate-cw" class="w-3 h-3"></i>
+                        </button>
+                        <div class="flex-1 bg-white border border-slate-300/90 rounded-md px-2.5 py-0.5 flex items-center gap-1.5 text-[11px] font-mono text-slate-600 truncate">
+                            <i data-lucide="lock" class="w-3 h-3 text-emerald-600 shrink-0"></i>
+                            <span id="simulatedUrl" class="truncate">sandbox://localhost:5500/index.html</span>
+                        </div>
+                        <button id="barPopoutBtn" type="button" title="Open in New Window" class="text-slate-500 hover:text-slate-800 p-1 rounded hover:bg-slate-200/80 transition cursor-pointer">
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Live Output Iframe -->
+                    <iframe 
+                        id="previewFrame" 
+                        title="Live HTML Output Sandbox"
+                        sandbox="allow-scripts allow-modals allow-forms allow-popups allow-same-origin"
+                        class="w-full flex-1 bg-white border-0"
+                    ></iframe>
+                </div>
+            </div>
+
+            <!-- Collapsible Built-In Live Console Panel -->
+            <div id="consoleDrawer" class="bg-slate-950 border-t border-slate-800 flex flex-col shrink-0 transition-all">
+                <!-- Console Header Bar -->
+                <div id="consoleHeader" class="bg-slate-900 px-3 py-1.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-850 transition">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="terminal" class="w-3.5 h-3.5 text-indigo-400"></i>
+                        <span class="text-xs font-semibold text-slate-300">Console</span>
+                        <span id="consoleLogBadge" class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-slate-800 text-slate-300 border border-slate-700">0</span>
+                        <span id="consoleWarnBadge" class="hidden text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-amber-950 text-amber-300 border border-amber-700/70">0 warn</span>
+                        <span id="consoleErrBadge" class="hidden text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-rose-950 text-rose-300 border border-rose-700/70">0 err</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="clearConsoleBtn" type="button" title="Clear Console" class="text-[11px] text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 transition cursor-pointer">
+                            Clear
+                        </button>
+                        <button id="toggleConsoleBtn" type="button" title="Expand / Collapse Console" class="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition cursor-pointer">
+                            <i id="consoleChevron" data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Console Body (Collapsed by default, auto-opens on error or toggle) -->
+                <div id="consoleBody" class="hidden flex-col h-44 bg-slate-950">
+                    <div id="consoleOutput" class="flex-1 overflow-y-auto p-2.5 font-mono text-xs space-y-1">
+                        <div class="text-slate-500 italic text-[11px]">Console ready. Logs and runtime errors from your preview appear here.</div>
+                    </div>
+                    <!-- Interactive JS Expression Runner -->
+                    <form id="consoleEvalForm" class="border-t border-slate-800 bg-slate-900/70 px-2.5 py-1 flex items-center gap-2 shrink-0">
+                        <span class="text-indigo-400 font-mono text-xs font-bold">&gt;</span>
+                        <input id="consoleEvalInput" type="text" placeholder="Evaluate JavaScript in sandbox (e.g. document.title)..." class="flex-1 bg-transparent text-slate-200 font-mono text-xs focus:outline-none placeholder:text-slate-600">
+                        <button type="submit" class="text-[11px] font-medium px-2 py-0.5 rounded bg-indigo-600/80 hover:bg-indigo-600 text-white cursor-pointer">Run</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification Container (Replaces alert/confirm) -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // --- Starter Templates ---
+        const TEMPLATES = {
+            boilerplate: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title></title>
+</head>
+<body>
+  <p></p>
+</body>
+</html>`,
+
+            welcome: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Greeting Card</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      color: #f8fafc;
+      padding: 1.5rem;
+    }
+    .card {
+      background: rgba(30, 41, 59, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 1.25rem;
+      padding: 2.25rem;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      margin-bottom: 1rem;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+    h1 {
+      font-size: 1.75rem;
+      margin-bottom: 0.75rem;
+      background: linear-gradient(to right, #818cf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p {
+      color: #94a3b8;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      margin-bottom: 1.5rem;
+    }
+    .btn {
+      background: #6366f1;
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 0.75rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+      box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.4);
+    }
+    .btn:hover {
+      background: #4f46e5;
+      transform: translateY(-2px);
+    }
+    .btn:active {
+      transform: translateY(0);
+    }
+    .counter-box {
+      margin-top: 1.25rem;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">LIVE SANDBOX READY</span>
+    <h1>Hello, Developer!</h1>
+    <p>Edit the HTML, CSS, or JavaScript on the left to see your changes come alive immediately.</p>
+    <button class="btn" id="clickBtn">Click to Celebrate ✨</button>
+    <div class="counter-box">Clicks: <strong id="count">0</strong></div>
+  </div>
+
+  <script>
+    let clicks = 0;
+    const btn = document.getElementById('clickBtn');
+    const countDisplay = document.getElementById('count');
+
+    btn.addEventListener('click', () => {
+      clicks++;
+      countDisplay.textContent = clicks;
+      const hue = (clicks * 42) % 360;
+      btn.style.background = \`hsl(\${hue}, 75%, 55%)\`;
+    });
+  <\/script>
+</body>
+</html>`,
+
+            canvas: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTML5 Canvas Interactive Particles</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      overflow: hidden;
+      background: #090d16;
+      font-family: system-ui, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    .overlay {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(8px);
+      color: #e2e8f0;
+      padding: 0.5rem 1.25rem;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="artCanvas"></canvas>
+  <div class="overlay">Move mouse or tap anywhere to attract particles</div>
+
+  <script>
+    const canvas = document.getElementById('artCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    const particles = [];
+    const mouse = { x: null, y: null };
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) {
+        mouse.x = e.touches[0].clientX;
+        mouse.y = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * width;
+        this.y = Math.random() * height;
+        this.vx = (Math.random() - 0.5) * 1.6;
+        this.vy = (Math.random() - 0.5) * 1.6;
+        this.radius = Math.random() * 2.5 + 1.5;
+        this.hue = Math.random() * 60 + 210; // Blue to Purple range
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+
+        if (this.x < 0 || this.x > width) this.vx *= -1;
+        if (this.y < 0 || this.y > height) this.vy *= -1;
+
+        if (mouse.x !== null && mouse.y !== null) {
+          const dx = mouse.x - this.x;
+          const dy = mouse.y - this.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 140) {
+            this.x += dx * 0.02;
+            this.y += dy * 0.02;
+          }
+        }
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = \`hsl(\${this.hue}, 85%, 65%)\`;
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 75; i++) particles.push(new Particle());
+
+    function animate() {
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.22)';
+      ctx.fillRect(0, 0, width, height);
+
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw();
+
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 110) {
+            ctx.beginPath();
+            ctx.strokeStyle = \`rgba(129, 140, 248, \${1 - dist / 110})\`;
+            ctx.lineWidth = 0.8;
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+  <\/script>
+</body>
+</html>`
+        };
+
+        // --- DOM Elements ---
+        const appBody = document.getElementById('appBody');
+        const codeEditor = document.getElementById('codeEditor');
+        const highlightLayer = document.getElementById('highlightLayer');
+        const lineNumbers = document.getElementById('lineNumbers');
+        const editorSurface = document.getElementById('editorSurface');
+        const previewFrame = document.getElementById('previewFrame');
+        const browserWindow = document.getElementById('browserWindow');
+        const browserTabTitle = document.getElementById('browserTabTitle');
+        const simulatedUrl = document.getElementById('simulatedUrl');
+        const liveFramePixelSize = document.getElementById('liveFramePixelSize');
+        const iframeWrapper = document.getElementById('iframeWrapper');
+        const templateSelect = document.getElementById('templateSelect');
+        const autoUpdateToggle = document.getElementById('autoUpdateToggle');
+        const runBtn = document.getElementById('runBtn');
+        const formatBtn = document.getElementById('formatBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const copyCodeBtn = document.getElementById('copyCodeBtn');
+        const refreshPreviewBtn = document.getElementById('refreshPreviewBtn');
+        const openNewWindowBtn = document.getElementById('openNewWindowBtn');
+        const barReloadBtn = document.getElementById('barReloadBtn');
+        const barPopoutBtn = document.getElementById('barPopoutBtn');
+        const charCount = document.getElementById('charCount');
+        const cursorPos = document.getElementById('cursorPos');
+        const activeLangBadge = document.getElementById('activeLangBadge');
+        const indentBadge = document.getElementById('indentBadge');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const viewportDimensions = document.getElementById('viewportDimensions');
+        const viewportBtns = document.querySelectorAll('.viewport-btn');
+
+        // Mode & File Tabs
+        const modeSingleBtn = document.getElementById('modeSingleBtn');
+        const modeMultiBtn = document.getElementById('modeMultiBtn');
+        const fileTabs = document.querySelectorAll('.file-tab');
+
+        // Undo / Redo & Snippets
+        const undoBtn = document.getElementById('undoBtn');
+        const redoBtn = document.getElementById('redoBtn');
+        const snippetsBtn = document.getElementById('snippetsBtn');
+        const snippetsMenu = document.getElementById('snippetsMenu');
+
+        // Find & Replace
+        const findToggleBtn = document.getElementById('findToggleBtn');
+        const findReplaceBar = document.getElementById('findReplaceBar');
+        const findInput = document.getElementById('findInput');
+        const replaceInput = document.getElementById('replaceInput');
+        const findMatchCount = document.getElementById('findMatchCount');
+        const findPrevBtn = document.getElementById('findPrevBtn');
+        const findNextBtn = document.getElementById('findNextBtn');
+        const replaceOneBtn = document.getElementById('replaceOneBtn');
+        const replaceAllBtn = document.getElementById('replaceAllBtn');
+        const closeFindBtn = document.getElementById('closeFindBtn');
+
+        // Settings Popover
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsPopover = document.getElementById('settingsPopover');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const fontSizeSelect = document.getElementById('fontSizeSelect');
+        const tabSizeSelect = document.getElementById('tabSizeSelect');
+        const wordWrapToggle = document.getElementById('wordWrapToggle');
+        const autoCloseTagsToggle = document.getElementById('autoCloseTagsToggle');
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const themeIcon = document.getElementById('themeIcon');
+        const themeLabel = document.getElementById('themeLabel');
+
+        // Console Elements
+        const consoleHeader = document.getElementById('consoleHeader');
+        const consoleBody = document.getElementById('consoleBody');
+        const consoleOutput = document.getElementById('consoleOutput');
+        const consoleLogBadge = document.getElementById('consoleLogBadge');
+        const consoleWarnBadge = document.getElementById('consoleWarnBadge');
+        const consoleErrBadge = document.getElementById('consoleErrBadge');
+        const clearConsoleBtn = document.getElementById('clearConsoleBtn');
+        const toggleConsoleBtn = document.getElementById('toggleConsoleBtn');
+        const consoleChevron = document.getElementById('consoleChevron');
+        const consoleEvalForm = document.getElementById('consoleEvalForm');
+        const consoleEvalInput = document.getElementById('consoleEvalInput');
+
+        // Mobile tabs & panes
+        const mobileTabEditor = document.getElementById('mobileTabEditor');
+        const mobileTabPreview = document.getElementById('mobileTabPreview');
+        const editorPane = document.getElementById('editorPane');
+        const previewPane = document.getElementById('previewPane');
+
+        // Resizer elements
+        const resizer = document.getElementById('resizer');
+        const workspace = document.getElementById('workspace');
+        const dragOverlay = document.getElementById('dragOverlay');
+
+        let debounceTimer = null;
+
+        // --- IDE State ---
+        const IDE_STATE = {
+            mode: 'single', // 'single' | 'multi'
+            activeFile: 'html', // 'html' | 'css' | 'js'
+            files: {
+                html: TEMPLATES.boilerplate,
+                css: `/* Custom styles for index.html */\nbody {\n  font-family: system-ui, sans-serif;\n}\n`,
+                js: `// Custom JavaScript for index.html\nconsole.log('Sandbox script loaded');\n`
+            },
+            tabSize: 2,
+            autoCloseTags: true,
+            isLightTheme: false,
+            history: {
+                html: { stack: [TEMPLATES.boilerplate], index: 0 },
+                css: { stack: [`/* Custom styles for index.html */\nbody {\n  font-family: system-ui, sans-serif;\n}\n`], index: 0 },
+                js: { stack: [`// Custom JavaScript for index.html\nconsole.log('Sandbox script loaded');\n`], index: 0 }
+            }
+        };
+
+        // --- Undo / Redo History Helpers ---
+        function recordHistory(val) {
+            const h = IDE_STATE.history[IDE_STATE.activeFile];
+            if (h.stack[h.index] === val) return;
+            h.stack = h.stack.slice(0, h.index + 1);
+            h.stack.push(val);
+            if (h.stack.length > 80) h.stack.shift();
+            else h.index++;
+            updateHistoryButtons();
+        }
+
+        function updateHistoryButtons() {
+            const h = IDE_STATE.history[IDE_STATE.activeFile];
+            undoBtn.disabled = h.index <= 0;
+            redoBtn.disabled = h.index >= h.stack.length - 1;
+        }
+
+        function performUndo() {
+            const h = IDE_STATE.history[IDE_STATE.activeFile];
+            if (h.index > 0) {
+                h.index--;
+                codeEditor.value = h.stack[h.index];
+                IDE_STATE.files[IDE_STATE.activeFile] = codeEditor.value;
+                syncEditorUI();
+                triggerAutoRun();
+                updateHistoryButtons();
+            }
+        }
+
+        function performRedo() {
+            const h = IDE_STATE.history[IDE_STATE.activeFile];
+            if (h.index < h.stack.length - 1) {
+                h.index++;
+                codeEditor.value = h.stack[h.index];
+                IDE_STATE.files[IDE_STATE.activeFile] = codeEditor.value;
+                syncEditorUI();
+                triggerAutoRun();
+                updateHistoryButtons();
+            }
+        }
+
+        undoBtn.addEventListener('click', performUndo);
+        redoBtn.addEventListener('click', performRedo);
+
+        // --- Toast Notification Helper ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-700/70 text-emerald-200',
+                info: 'bg-slate-800/95 border-slate-700 text-slate-100',
+                warning: 'bg-amber-950/95 border-amber-700/70 text-amber-200'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2 px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2200);
+        }
+
+        // --- Pixel-Synced Syntax Highlighter ---
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function highlightCSS(code) {
+            let escaped = escapeHtml(code);
+            return escaped
+                .replace(/(\/\*[\s\S]*?\*\/)/g, '<span class="tok-comment">$1</span>')
+                .replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g, '<span class="tok-string">$1</span>')
+                .replace(/\b([a-z-]+)(?=\s*:)/gi, '<span class="tok-prop">$1</span>')
+                .replace(/\b(\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw|s|ms|deg)?)\b/g, '<span class="tok-num">$1</span>');
+        }
+
+        function highlightJS(code) {
+            let escaped = escapeHtml(code);
+            return escaped
+                .replace(/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g, '<span class="tok-comment">$1</span>')
+                .replace(/(`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/g, '<span class="tok-string">$1</span>')
+                .replace(/\b(const|let|var|function|return|if|else|for|while|switch|case|break|new|class|extends|import|export|from|async|await|try|catch|throw|typeof|null|undefined|true|false|this)\b/g, '<span class="tok-kw">$1</span>')
+                .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+        }
+
+        function highlightHTML(code) {
+            // Tokenize HTML comments, doctype, style/script blocks, and tags cleanly
+            const pattern = /(<!--[\s\S]*?-->)|(<!DOCTYPE[^>]*>)|(<style\b[^>]*>)([\s\S]*?)(<\/style>)|(<script\b[^>]*>)([\s\S]*?)(<\/script>)|(<\/?)([a-zA-Z0-9-]+)((?:\s+[^<>]*?)?)(\/?>)/gi;
+            let result = '';
+            let lastIndex = 0;
+            let match;
+
+            while ((match = pattern.exec(code)) !== null) {
+                if (match.index > lastIndex) {
+                    result += escapeHtml(code.slice(lastIndex, match.index))
+                        .replace(/(&amp;[a-zA-Z0-9#]+;)/g, '<span class="tok-entity">$1</span>');
+                }
+
+                if (match[1]) {
+                    result += `<span class="tok-comment">${escapeHtml(match[1])}</span>`;
+                } else if (match[2]) {
+                    result += `<span class="tok-doctype">${escapeHtml(match[2])}</span>`;
+                } else if (match[3]) {
+                    result += highlightTagChunk(match[3]) + highlightCSS(match[4]) + highlightTagChunk(match[5]);
+                } else if (match[6]) {
+                    result += highlightTagChunk(match[6]) + highlightJS(match[7]) + highlightTagChunk(match[8]);
+                } else if (match[9]) {
+                    const openBracket = escapeHtml(match[9]);
+                    const tagName = escapeHtml(match[10]);
+                    const attrs = highlightAttributes(match[11] || '');
+                    const closeBracket = escapeHtml(match[12]);
+                    result += `<span class="tok-bracket">${openBracket}</span><span class="tok-tag">${tagName}</span>${attrs}<span class="tok-bracket">${closeBracket}</span>`;
+                }
+                lastIndex = pattern.lastIndex;
+            }
+
+            if (lastIndex < code.length) {
+                result += escapeHtml(code.slice(lastIndex))
+                    .replace(/(&amp;[a-zA-Z0-9#]+;)/g, '<span class="tok-entity">$1</span>');
+            }
+            return result;
+        }
+
+        function highlightTagChunk(rawTag) {
+            const m = rawTag.match(/^(<\/?)([a-zA-Z0-9-]+)([\s\S]*?)(\/?>)$/);
+            if (!m) return escapeHtml(rawTag);
+            return `<span class="tok-bracket">${escapeHtml(m[1])}</span><span class="tok-tag">${escapeHtml(m[2])}</span>${highlightAttributes(m[3])}<span class="tok-bracket">${escapeHtml(m[4])}</span>`;
+        }
+
+        function highlightAttributes(attrStr) {
+            if (!attrStr) return '';
+            return escapeHtml(attrStr).replace(
+                /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(\s*=\s*)("[^"]*"|'[^']*'|[^\s"'>]+)/g,
+                '<span class="tok-attr">$1</span>$2<span class="tok-string">$3</span>'
+            );
+        }
+
+        function updateSyntaxHighlight() {
+            const val = codeEditor.value;
+            let htmlOut = '';
+            if (IDE_STATE.activeFile === 'css') {
+                htmlOut = highlightCSS(val);
+            } else if (IDE_STATE.activeFile === 'js') {
+                htmlOut = highlightJS(val);
+            } else {
+                htmlOut = highlightHTML(val);
+            }
+            // Trailing newline ensures final empty line matches textarea scroll height
+            highlightLayer.innerHTML = htmlOut + (val.endsWith('\n') ? ' ' : '');
+        }
+
+        // --- Line Numbers, Scroll Sync & Cursor Tracking ---
+        function updateLineNumbers() {
+            const lines = codeEditor.value.split('\n').length;
+            let numbersHTML = '';
+            for (let i = 1; i <= lines; i++) {
+                numbersHTML += i + '<br>';
+            }
+            lineNumbers.innerHTML = numbersHTML;
+            charCount.textContent = `${codeEditor.value.length.toLocaleString()} chars`;
+        }
+
+        function updateCursorPosition() {
+            const textBeforeCursor = codeEditor.value.substring(0, codeEditor.selectionStart);
+            const lines = textBeforeCursor.split('\n');
+            const currentLine = lines.length;
+            const currentCol = lines[lines.length - 1].length + 1;
+            cursorPos.textContent = `Ln ${currentLine}, Col ${currentCol}`;
+        }
+
+        function syncEditorUI() {
+            updateSyntaxHighlight();
+            updateLineNumbers();
+            updateCursorPosition();
+            highlightLayer.scrollTop = codeEditor.scrollTop;
+            highlightLayer.scrollLeft = codeEditor.scrollLeft;
+            lineNumbers.scrollTop = codeEditor.scrollTop;
+        }
+
+        // Sync scrolling between textarea, highlight layer, and line numbers
+        codeEditor.addEventListener('scroll', () => {
+            lineNumbers.scrollTop = codeEditor.scrollTop;
+            highlightLayer.scrollTop = codeEditor.scrollTop;
+            highlightLayer.scrollLeft = codeEditor.scrollLeft;
+        });
+
+        // --- Auto-Pairing, Quick-Insert Symbols & HTML Tag Auto-Closing ---
+        const AUTO_PAIRS = {
+            '"': '"',
+            "'": "'",
+            '(': ')',
+            '{': '}',
+            '[': ']',
+            '<': '>'
+        };
+        const CLOSING_CHARS = new Set(Object.values(AUTO_PAIRS));
+        const VOID_HTML_TAGS = new Set([
+            'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+            'link', 'meta', 'param', 'source', 'track', 'wbr', '!doctype'
+        ]);
+
+        function insertSymbolAtCursor(openStr, closeStr = '', customOffset = null) {
+            const start = codeEditor.selectionStart;
+            const end = codeEditor.selectionEnd;
+            const selectedText = codeEditor.value.substring(start, end);
+
+            const inserted = closeStr
+                ? openStr + selectedText + closeStr
+                : openStr;
+
+            codeEditor.value =
+                codeEditor.value.substring(0, start) +
+                inserted +
+                codeEditor.value.substring(end);
+
+            let newCursorPos;
+            if (customOffset !== null) {
+                newCursorPos = start + customOffset;
+            } else if (closeStr) {
+                newCursorPos = start + openStr.length + selectedText.length;
+            } else {
+                newCursorPos = start + openStr.length;
+            }
+
+            codeEditor.focus();
+            codeEditor.selectionStart = codeEditor.selectionEnd = newCursorPos;
+
+            IDE_STATE.files[IDE_STATE.activeFile] = codeEditor.value;
+            recordHistory(codeEditor.value);
+            syncEditorUI();
+            triggerAutoRun();
+        }
+
+        // Handle clicks/taps on Quick-Insert Symbol Toolbar buttons
+        document.querySelectorAll('.sym-btn').forEach(btn => {
+            btn.addEventListener('mousedown', (e) => e.preventDefault());
+            btn.addEventListener('click', () => {
+                const openStr = btn.dataset.insert || '';
+                const closeStr = btn.dataset.pair || '';
+                const customOffset = btn.dataset.cursorOffset ? parseInt(btn.dataset.cursorOffset, 10) : null;
+                insertSymbolAtCursor(openStr, closeStr, customOffset);
+            });
+        });
+
+        // Handle Snippet Menu
+        snippetsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            snippetsMenu.classList.toggle('hidden');
+        });
+
+        document.querySelectorAll('.snippet-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const rawSnippet = item.dataset.snippet.replace(/\\n/g, '\n');
+                const offset = parseInt(item.dataset.offset, 10);
+                snippetsMenu.classList.add('hidden');
+                insertSymbolAtCursor(rawSnippet, '', offset);
+            });
+        });
+
+        // --- Keyboard Shortcuts, Tab Indentation & HTML Tag Auto-Closing ---
+        codeEditor.addEventListener('keydown', (e) => {
+            const start = codeEditor.selectionStart;
+            const end = codeEditor.selectionEnd;
+            const val = codeEditor.value;
+
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const indent = ' '.repeat(IDE_STATE.tabSize);
+                codeEditor.value = val.substring(0, start) + indent + val.substring(end);
+                codeEditor.selectionStart = codeEditor.selectionEnd = start + indent.length;
+
+                IDE_STATE.files[IDE_STATE.activeFile] = codeEditor.value;
+                recordHistory(codeEditor.value);
+                syncEditorUI();
+                triggerAutoRun();
+                return;
+            }
+
+            // HTML Tag Auto-Closing when typing '>' on an opening tag (e.g. <div> -> <div></div>)
+            if (e.key === '>' && IDE_STATE.autoCloseTags && IDE_STATE.activeFile === 'html' && start === end) {
+                const textBefore = val.substring(0, start);
+                const openTagMatch = textBefore.match(/<([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^<>]*)?$/);
+                if (openTagMatch) {
+                    const tagName = openTagMatch[1];
+                    const lowerTag = tagName.toLowerCase();
+                    const isSelfClosingSlash = textBefore.endsWith('/');
+                    if (!VOID_HTML_TAGS.has(lowerTag) && !isSelfClosingSlash) {
+                        e.preventDefault();
+                        // If '>' was already auto-paired right after cursor, consume it cleanly
+                        const hasTrailingBracket = val[start] === '>';
+                        const afterText = hasTrailingBracket ? val.substring(start + 1) : val.substring(start);
+                        const closingTag = `</${tagName}>`;
+                        codeEditor.value = textBefore + '>' + closingTag + afterText;
+                        codeEditor.selectionStart = codeEditor.selectionEnd = start + 1;
+
+                        IDE_STATE.files[IDE_STATE.activeFile] = codeEditor.value;
+                        recordHistory(codeEditor.value);
+                        syncEditorUI();
+                        triggerAutoRun();
+                        return;
+                    }
+                }
+            }
+
+            // Skip over closing quote/bracket if it's already immediately after the cursor
+            if (CLOSING_CHARS.has(e.key) && start === end && val[start] === e.key) {
+                e.preventDefault();
+                codeEditor.selectionStart = codeEditor.selectionEnd = start + 1;
+                updateCursorPosition();
+                return;
+            }
+
+            // Auto-pair quotes and brackets when typing
+            if (AUTO_PAIRS[e.key] && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                insertSymbolAtCursor(e.key, AUTO_PAIRS[e.key]);
+                return;
+            }
+
+            // Backspace between an empty auto-pair deletes both characters
+            if (e.key === 'Backspace' && start === end && start > 0) {
+                const prevChar = val[start - 1];
+                const nextChar = val[start];
+                if (AUTO_PAIRS[prevChar] && AUTO_PAIRS[prevChar] === nextChar) {
+                    e.preventDefault();
+                    codeEditor.value = val.substring(0, start - 1) + val.substring(start + 1);
+                    codeEditor.selectionStart = codeEditor.selectionEnd = start - 1;
+                    IDE_STATE.files[IDE_STATE.activeFile] = codeEditor.value;
+                    recordHistory(codeEditor.value);
+                    syncEditorUI();
+                    triggerAutoRun();
+                }
+            }
+        });
+
+        // Global IDE Keyboard Shortcuts
+        window.addEventListener('keydown', (e) => {
+            const mod = e.ctrlKey || e.metaKey;
+            if (mod && e.key.toLowerCase() === 'f') {
+                e.preventDefault();
+                openFindBar();
+            } else if (mod && e.key === 'Enter') {
+                e.preventDefault();
+                renderPreview();
+                showToast('Preview executed', 'success');
+            } else if (mod && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                downloadBtn.click();
+            } else if ((mod && e.shiftKey && e.key.toLowerCase() === 'f') || (e.shiftKey && e.altKey && e.key.toLowerCase() === 'f')) {
+                e.preventDefault();
+                formatCurrentCode();
+            } else if (e.key === 'Escape') {
+                findReplaceBar.classList.add('hidden');
+                settingsPopover.classList.add('hidden');
+                snippetsMenu.classList.add('hidden');
+            }
+        });
+
+        // --- Code Formatter / Beautifier ---
+        function beautifyHTML(html) {
+            const indentStr = ' '.repeat(IDE_STATE.tabSize);
+            const voidTags = /^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|!doctype)$/i;
+            const tokens = html
+                .replace(/>\s+</g, '><')
+                .replace(/(<[^>]+>)/g, '\n$1\n')
+                .split('\n')
+                .map(line => line.trim())
+                .filter(Boolean);
+
+            let indentLevel = 0;
+            const formatted = [];
+
+            for (let i = 0; i < tokens.length; i++) {
+                const token = tokens[i];
+                if (/^<\/[^>]+>$/.test(token)) {
+                    indentLevel = Math.max(0, indentLevel - 1);
+                    formatted.push(indentStr.repeat(indentLevel) + token);
+                } else if (/^<([a-zA-Z0-9!-]+)[^>]*>$/.test(token)) {
+                    const tagMatch = token.match(/^<([a-zA-Z0-9!-]+)/);
+                    const tagName = tagMatch ? tagMatch[1] : '';
+                    const isSelfClosing = /\/>$/.test(token) || voidTags.test(tagName);
+                    // Keep short inline tags like <title>Text</title> or <p></p> on one line
+                    if (!isSelfClosing && i + 1 < tokens.length && tokens[i + 1].toLowerCase() === `</${tagName.toLowerCase()}>`) {
+                        formatted.push(indentStr.repeat(indentLevel) + token + tokens[i + 1]);
+                        i++;
+                    } else if (!isSelfClosing && i + 2 < tokens.length && !tokens[i + 1].startsWith('<') && tokens[i + 2].toLowerCase() === `</${tagName.toLowerCase()}>` && tokens[i + 1].length < 60) {
+                        formatted.push(indentStr.repeat(indentLevel) + token + tokens[i + 1] + tokens[i + 2]);
+                        i += 2;
+                    } else {
+                        formatted.push(indentStr.repeat(indentLevel) + token);
+                        if (!isSelfClosing) indentLevel++;
+                    }
+                } else {
+                    formatted.push(indentStr.repeat(indentLevel) + token);
+                }
+            }
+            return formatted.join('\n');
+        }
+
+        function beautifyBraces(code) {
+            const indentStr = ' '.repeat(IDE_STATE.tabSize);
+            const lines = code
+                .replace(/\{/g, ' {\n')
+                .replace(/\}/g, '\n}\n')
+                .replace(/;/g, ';\n')
+                .split('\n')
+                .map(l => l.trim())
+                .filter(Boolean);
+
+            let level = 0;
+            return lines.map(line => {
+                if (line.startsWith('}')) level = Math.max(0, level - 1);
+                const out = indentStr.repeat(level) + line;
+                if (line.endsWith('{')) level++;
+                return out;
+            }).join('\n');
+        }
+
+        function formatCurrentCode() {
+            const raw = codeEditor.value;
+            let formatted = raw;
+            if (IDE_STATE.activeFile === 'html') {
+                formatted = beautifyHTML(raw);
+            } else {
+                formatted = beautifyBraces(raw);
+            }
+            codeEditor.value = formatted;
+            IDE_STATE.files[IDE_STATE.activeFile] = formatted;
+            recordHistory(formatted);
+            syncEditorUI();
+            triggerAutoRun();
+            showToast('Code formatted', 'success');
+        }
+
+        formatBtn.addEventListener('click', formatCurrentCode);
+
+        // --- Find & Replace Engine ---
+        let findMatches = [];
+        let currentMatchIdx = -1;
+
+        function openFindBar() {
+            findReplaceBar.classList.remove('hidden');
+            const selected = codeEditor.value.substring(codeEditor.selectionStart, codeEditor.selectionEnd);
+            if (selected && !selected.includes('\n')) {
+                findInput.value = selected;
+            }
+            findInput.focus();
+            findInput.select();
+            computeFindMatches();
+        }
+
+        function computeFindMatches() {
+            const query = findInput.value;
+            findMatches = [];
+            currentMatchIdx = -1;
+            if (!query) {
+                findMatchCount.textContent = '0/0';
+                return;
+            }
+            const text = codeEditor.value.toLowerCase();
+            const needle = query.toLowerCase();
+            let pos = 0;
+            while ((pos = text.indexOf(needle, pos)) !== -1) {
+                findMatches.push({ start: pos, end: pos + query.length });
+                pos += Math.max(1, query.length);
+            }
+            if (findMatches.length > 0) {
+                currentMatchIdx = 0;
+                findMatchCount.textContent = `1/${findMatches.length}`;
+            } else {
+                findMatchCount.textContent = '0/0';
+            }
+        }
+
+        function jumpToMatch(delta) {
+            if (findMatches.length === 0) return;
+            currentMatchIdx = (currentMatchIdx + delta + findMatches.length) % findMatches.length;
+            const match = findMatches[currentMatchIdx];
+            findMatchCount.textContent = `${currentMatchIdx + 1}/${findMatches.length}`;
+            codeEditor.focus();
+            codeEditor.setSelectionRange(match.start, match.end);
+            updateCursorPosition();
+        }
+
+        findToggleBtn.addEventListener('click', () => {
+            if (findReplaceBar.classList.contains('hidden')) openFindBar();
+            else findReplaceBar.classList.add('hidden');
+        });
+        closeFindBtn.addEventListener('click', () => findReplaceBar.classList.add('hidden'));
+        findInput.addEventListener('input', computeFindMatches);
+        findInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                jumpToMatch(e.shiftKey ? -1 : 1);
+            }
+        });
+        findNextBtn.addEventListener('click', () => jumpToMatch(1));
+        findPrevBtn.addEventListener('click', () => jumpToMatch(-1));
+
+        replaceOneBtn.addEventListener('click', () => {
+            if (findMatches.length === 0 || currentMatchIdx < 0) return;
+            const match = findMatches[currentMatchIdx];
+            const replacement = replaceInput.value;
+            codeEditor.value =
+                codeEditor.value.substring(0, match.start) +
+                replacement +
+                codeEditor.value.substring(match.end);
+            IDE_STATE.files[IDE_STATE.activeFile] = codeEditor.value;
+            recordHistory(codeEditor.value);
+            syncEditorUI();
+            triggerAutoRun();
+            computeFindMatches();
+            if (findMatches.length > 0) jumpToMatch(0);
+        });
+
+        replaceAllBtn.addEventListener('click', () => {
+            const query = findInput.value;
+            if (!query) return;
+            const replacement = replaceInput.value;
+            const escapedRegex = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const count = findMatches.length;
+            codeEditor.value = codeEditor.value.replace(new RegExp(escapedRegex, 'gi'), replacement);
+            IDE_STATE.files[IDE_STATE.activeFile] = codeEditor.value;
+            recordHistory(codeEditor.value);
+            syncEditorUI();
+            triggerAutoRun();
+            computeFindMatches();
+            showToast(`Replaced ${count} occurrence(s)`, 'success');
+        });
+
+        // --- Single-File vs Multi-File Mode & Tab Switching ---
+        function setEditorMode(newMode) {
+            IDE_STATE.files[IDE_STATE.activeFile] = codeEditor.value;
+            IDE_STATE.mode = newMode;
+
+            if (newMode === 'single') {
+                modeSingleBtn.classList.add('bg-indigo-600', 'text-white');
+                modeSingleBtn.classList.remove('text-slate-400');
+                modeMultiBtn.classList.remove('bg-indigo-600', 'text-white');
+                modeMultiBtn.classList.add('text-slate-400');
+
+                fileTabs.forEach(tab => {
+                    if (tab.dataset.file !== 'html') tab.classList.add('hidden');
+                });
+                switchActiveFile('html');
+                simulatedUrl.textContent = 'sandbox://localhost:5500/index.html';
+            } else {
+                modeMultiBtn.classList.add('bg-indigo-600', 'text-white');
+                modeMultiBtn.classList.remove('text-slate-400');
+                modeSingleBtn.classList.remove('bg-indigo-600', 'text-white');
+                modeSingleBtn.classList.add('text-slate-400');
+
+                fileTabs.forEach(tab => tab.classList.remove('hidden'));
+                simulatedUrl.textContent = 'sandbox://localhost:5500/project/';
+            }
+            renderPreview();
+        }
+
+        function switchActiveFile(fileKey) {
+            IDE_STATE.files[IDE_STATE.activeFile] = codeEditor.value;
+            IDE_STATE.activeFile = fileKey;
+
+            fileTabs.forEach(tab => {
+                if (tab.dataset.file === fileKey) {
+                    tab.classList.add('active', 'bg-slate-800', 'text-slate-200', 'border-slate-700/80');
+                    tab.classList.remove('text-slate-400', 'border-transparent');
+                } else {
+                    tab.classList.remove('active', 'bg-slate-800', 'text-slate-200', 'border-slate-700/80');
+                    tab.classList.add('text-slate-400', 'border-transparent');
+                }
+            });
+
+            activeLangBadge.textContent = fileKey === 'html' ? 'HTML5' : fileKey === 'css' ? 'CSS3' : 'JS ES6';
+            codeEditor.value = IDE_STATE.files[fileKey];
+            syncEditorUI();
+            updateHistoryButtons();
+        }
+
+        modeSingleBtn.addEventListener('click', () => setEditorMode('single'));
+        modeMultiBtn.addEventListener('click', () => setEditorMode('multi'));
+        fileTabs.forEach(tab => {
+            tab.addEventListener('click', () => switchActiveFile(tab.dataset.file));
+        });
+
+        // --- Built-In Live Console & Sandbox Bridge ---
+        let consoleStats = { log: 0, warn: 0, error: 0 };
+        let isConsoleOpen = false;
+
+        function setConsoleOpen(open) {
+            isConsoleOpen = open;
+            if (open) {
+                consoleBody.classList.remove('hidden');
+                consoleBody.classList.add('flex');
+                consoleChevron.setAttribute('data-lucide', 'chevron-down');
+            } else {
+                consoleBody.classList.add('hidden');
+                consoleBody.classList.remove('flex');
+                consoleChevron.setAttribute('data-lucide', 'chevron-up');
+            }
+            lucide.createIcons();
+        }
+
+        consoleHeader.addEventListener('click', (e) => {
+            if (e.target.closest('#clearConsoleBtn')) return;
+            setConsoleOpen(!isConsoleOpen);
+        });
+
+        function updateConsoleBadges() {
+            consoleLogBadge.textContent = consoleStats.log;
+            if (consoleStats.warn > 0) {
+                consoleWarnBadge.classList.remove('hidden');
+                consoleWarnBadge.textContent = `${consoleStats.warn} warn`;
+            } else {
+                consoleWarnBadge.classList.add('hidden');
+            }
+            if (consoleStats.error > 0) {
+                consoleErrBadge.classList.remove('hidden');
+                consoleErrBadge.textContent = `${consoleStats.error} err`;
+            } else {
+                consoleErrBadge.classList.add('hidden');
+            }
+        }
+
+        function appendConsoleMessage(level, args) {
+            if (consoleStats.log + consoleStats.warn + consoleStats.error === 0) {
+                consoleOutput.innerHTML = '';
+            }
+            const row = document.createElement('div');
+            const styles = {
+                log: 'text-slate-200 border-slate-800/70',
+                info: 'text-sky-300 border-sky-900/50',
+                warn: 'text-amber-300 bg-amber-950/30 border-amber-800/50',
+                error: 'text-rose-300 bg-rose-950/35 border-rose-800/50',
+                result: 'text-emerald-300 border-emerald-900/40'
+            };
+
+            if (level === 'warn') consoleStats.warn++;
+            else if (level === 'error') consoleStats.error++;
+            else consoleStats.log++;
+            updateConsoleBadges();
+
+            const prefix = level === 'error' ? '✖' : level === 'warn' ? '⚠' : level === 'result' ? '←' : '›';
+            const text = Array.isArray(args) ? args.join(' ') : String(args);
+
+            row.className = `px-2 py-1 rounded border-b flex items-start gap-2 break-all ${styles[level] || styles.log}`;
+            row.innerHTML = `<span class="opacity-70 select-none shrink-0">${prefix}</span><span class="whitespace-pre-wrap">${escapeHtml(text)}</span>`;
+            consoleOutput.appendChild(row);
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+
+            if (level === 'error' && !isConsoleOpen) {
+                setConsoleOpen(true);
+            }
+        }
+
+        function resetConsole() {
+            consoleStats = { log: 0, warn: 0, error: 0 };
+            updateConsoleBadges();
+            consoleOutput.innerHTML = '<div class="text-slate-500 italic text-[11px]">Console cleared.</div>';
+        }
+
+        clearConsoleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            resetConsole();
+        });
+
+        // Listen for console messages from sandboxed iframe
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.__codeplayConsole) {
+                appendConsoleMessage(event.data.level, event.data.args);
+            }
+        });
+
+        // Evaluate interactive JS inside the sandbox iframe
+        consoleEvalForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const expr = consoleEvalInput.value.trim();
+            if (!expr) return;
+            appendConsoleMessage('log', `> ${expr}`);
+            try {
+                const win = previewFrame.contentWindow;
+                if (win) {
+                    const res = win.eval(expr);
+                    appendConsoleMessage('result', typeof res === 'object' ? JSON.stringify(res, null, 2) : String(res));
+                }
+            } catch (err) {
+                appendConsoleMessage('error', err.message || String(err));
+            }
+            consoleEvalInput.value = '';
+        });
+
+        // --- Build Combined Document & Live Preview Rendering ---
+        const CONSOLE_BRIDGE_SCRIPT = `<script>
+(function(){
+  function fmt(v){
+    if (v === null) return 'null';
+    if (v === undefined) return 'undefined';
+    if (typeof v === 'object') {
+      try { return JSON.stringify(v); } catch(e) { return String(v); }
+    }
+    return String(v);
+  }
+  ['log','warn','error','info'].forEach(function(lvl){
+    var orig = console[lvl];
+    console[lvl] = function(){
+      var args = Array.prototype.slice.call(arguments).map(fmt);
+      window.parent.postMessage({ __codeplayConsole: true, level: lvl, args: args }, '*');
+      if (orig) orig.apply(console, arguments);
+    };
+  });
+  window.addEventListener('error', function(e){
+    window.parent.postMessage({ __codeplayConsole: true, level: 'error', args: [e.message + (e.lineno ? ' (Line ' + e.lineno + ')' : '')] }, '*');
+  });
+})();
+<\/script>`;
+
+        function buildCompiledHTML() {
+            IDE_STATE.files[IDE_STATE.activeFile] = codeEditor.value;
+            let html = IDE_STATE.files.html;
+
+            if (IDE_STATE.mode === 'multi') {
+                const cssTag = `<style>\n${IDE_STATE.files.css}\n</style>`;
+                const jsTag = `<script>\n${IDE_STATE.files.js}\n<\/script>`;
+                if (/<\/head>/i.test(html)) {
+                    html = html.replace(/<\/head>/i, `${cssTag}\n</head>`);
+                } else {
+                    html = cssTag + '\n' + html;
+                }
+                if (/<\/body>/i.test(html)) {
+                    html = html.replace(/<\/body>/i, `${jsTag}\n</body>`);
+                } else {
+                    html = html + '\n' + jsTag;
+                }
+            }
+            return html;
+        }
+
+        function updateBrowserTitle(htmlCode) {
+            try {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(htmlCode, 'text/html');
+                const parsedTitle = doc.querySelector('title')?.textContent?.trim();
+                browserTabTitle.textContent = parsedTitle || 'Untitled Page';
+                browserTabTitle.title = parsedTitle || 'Untitled Page';
+            } catch (err) {
+                browserTabTitle.textContent = 'Untitled Page';
+            }
+        }
+
+        function updateFrameDimensionsReadout() {
+            if (!previewFrame) return;
+            const rect = previewFrame.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                liveFramePixelSize.textContent = `${Math.round(rect.width)}×${Math.round(rect.height)}px`;
+            }
+        }
+
+        function renderPreview() {
+            try {
+                statusIndicator.classList.remove('bg-emerald-500');
+                statusIndicator.classList.add('bg-amber-400');
+
+                const compiled = buildCompiledHTML();
+                updateBrowserTitle(compiled);
+
+                // Inject console bridge into head or top of document for sandbox execution
+                let sandboxDoc = compiled;
+                if (/<head[^>]*>/i.test(sandboxDoc)) {
+                    sandboxDoc = sandboxDoc.replace(/<head[^>]*>/i, (m) => `${m}\n${CONSOLE_BRIDGE_SCRIPT}`);
+                } else {
+                    sandboxDoc = CONSOLE_BRIDGE_SCRIPT + '\n' + sandboxDoc;
+                }
+
+                previewFrame.srcdoc = sandboxDoc;
+
+                setTimeout(() => {
+                    statusIndicator.classList.remove('bg-amber-400');
+                    statusIndicator.classList.add('bg-emerald-500');
+                    updateFrameDimensionsReadout();
+                }, 180);
+            } catch (err) {
+                console.error('Preview render error:', err);
+            }
+        }
+
+        function triggerAutoRun() {
+            const currentHTML = IDE_STATE.activeFile === 'html' ? codeEditor.value : IDE_STATE.files.html;
+            updateBrowserTitle(currentHTML);
+            if (!autoUpdateToggle.checked) return;
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(renderPreview, 350);
+        }
+
+        // Editor input events
+        codeEditor.addEventListener('input', () => {
+            IDE_STATE.files[IDE_STATE.activeFile] = codeEditor.value;
+            recordHistory(codeEditor.value);
+            syncEditorUI();
+            triggerAutoRun();
+        });
+
+        codeEditor.addEventListener('click', updateCursorPosition);
+        codeEditor.addEventListener('keyup', updateCursorPosition);
+
+        // --- Editor Settings Popover Logic ---
+        settingsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            settingsPopover.classList.toggle('hidden');
+        });
+        closeSettingsBtn.addEventListener('click', () => settingsPopover.classList.add('hidden'));
+
+        document.addEventListener('click', (e) => {
+            if (!settingsPopover.contains(e.target) && e.target !== settingsBtn) {
+                settingsPopover.classList.add('hidden');
+            }
+            if (!snippetsMenu.contains(e.target) && e.target !== snippetsBtn) {
+                snippetsMenu.classList.add('hidden');
+            }
+        });
+
+        fontSizeSelect.addEventListener('change', (e) => {
+            const px = `${e.target.value}px`;
+            editorSurface.style.fontSize = px;
+            lineNumbers.style.fontSize = px;
+            highlightLayer.style.fontSize = px;
+            codeEditor.style.fontSize = px;
+        });
+
+        tabSizeSelect.addEventListener('change', (e) => {
+            IDE_STATE.tabSize = parseInt(e.target.value, 10);
+            editorSurface.style.setProperty('--tab-size', IDE_STATE.tabSize);
+            indentBadge.textContent = `Spaces: ${IDE_STATE.tabSize}`;
+        });
+
+        wordWrapToggle.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                editorSurface.classList.remove('wrap-off');
+                editorSurface.classList.add('wrap-on');
+            } else {
+                editorSurface.classList.remove('wrap-on');
+                editorSurface.classList.add('wrap-off');
+            }
+            syncEditorUI();
+        });
+
+        autoCloseTagsToggle.addEventListener('change', (e) => {
+            IDE_STATE.autoCloseTags = e.target.checked;
+        });
+
+        themeToggleBtn.addEventListener('click', () => {
+            IDE_STATE.isLightTheme = !IDE_STATE.isLightTheme;
+            if (IDE_STATE.isLightTheme) {
+                appBody.classList.add('light-theme', 'bg-slate-100', 'text-slate-900');
+                appBody.classList.remove('bg-slate-950', 'text-slate-200');
+                editorPane.classList.remove('bg-slate-950', 'border-slate-800');
+                editorPane.classList.add('bg-white', 'border-slate-300');
+                highlightLayer.classList.remove('text-slate-100');
+                highlightLayer.classList.add('text-slate-900');
+                lineNumbers.classList.remove('bg-slate-900/50', 'text-slate-500', 'border-slate-800/70');
+                lineNumbers.classList.add('bg-slate-100', 'text-slate-400', 'border-slate-200');
+                themeIcon.setAttribute('data-lucide', 'sun');
+                themeLabel.textContent = 'Light';
+            } else {
+                appBody.classList.remove('light-theme', 'bg-slate-100', 'text-slate-900');
+                appBody.classList.add('bg-slate-950', 'text-slate-200');
+                editorPane.classList.add('bg-slate-950', 'border-slate-800');
+                editorPane.classList.remove('bg-white', 'border-slate-300');
+                highlightLayer.classList.add('text-slate-100');
+                highlightLayer.classList.remove('text-slate-900');
+                lineNumbers.classList.add('bg-slate-900/50', 'text-slate-500', 'border-slate-800/70');
+                lineNumbers.classList.remove('bg-slate-100', 'text-slate-400', 'border-slate-200');
+                themeIcon.setAttribute('data-lucide', 'moon');
+                themeLabel.textContent = 'Dark';
+            }
+            lucide.createIcons();
+        });
+
+        // --- Toolbar Actions ---
+        runBtn.addEventListener('click', () => {
+            renderPreview();
+            showToast('Preview updated', 'success');
+        });
+
+        function reloadSandbox() {
+            renderPreview();
+            showToast('Sandbox reloaded', 'info');
+        }
+        refreshPreviewBtn.addEventListener('click', reloadSandbox);
+        barReloadBtn.addEventListener('click', reloadSandbox);
+
+        function openPreviewInNewWindow() {
+            try {
+                const compiled = buildCompiledHTML();
+                const blob = new Blob([compiled], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                window.open(url, '_blank', 'noopener,noreferrer');
+            } catch (err) {
+                showToast('Unable to open new window', 'warning');
+            }
+        }
+        openNewWindowBtn.addEventListener('click', openPreviewInNewWindow);
+        barPopoutBtn.addEventListener('click', openPreviewInNewWindow);
+
+        templateSelect.addEventListener('change', (e) => {
+            const selected = e.target.value;
+            if (TEMPLATES[selected]) {
+                if (IDE_STATE.mode !== 'single') setEditorMode('single');
+                IDE_STATE.files.html = TEMPLATES[selected];
+                codeEditor.value = TEMPLATES[selected];
+                recordHistory(codeEditor.value);
+                syncEditorUI();
+                renderPreview();
+                showToast(`Loaded "${e.target.options[e.target.selectedIndex].text}"`, 'info');
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            const currentTemplate = templateSelect.value;
+            const tpl = TEMPLATES[currentTemplate] || TEMPLATES.boilerplate;
+            if (IDE_STATE.mode !== 'single') setEditorMode('single');
+            IDE_STATE.files.html = tpl;
+            codeEditor.value = tpl;
+            recordHistory(tpl);
+            syncEditorUI();
+            renderPreview();
+            showToast('Reset to starter template', 'info');
+        });
+
+        clearBtn.addEventListener('click', () => {
+            templateSelect.value = 'boilerplate';
+            if (IDE_STATE.mode !== 'single') setEditorMode('single');
+            IDE_STATE.files.html = TEMPLATES.boilerplate;
+            codeEditor.value = TEMPLATES.boilerplate;
+            recordHistory(TEMPLATES.boilerplate);
+            syncEditorUI();
+            renderPreview();
+            codeEditor.focus();
+            showToast('Reset to Starter Template', 'warning');
+        });
+
+        // Copy code using fallback execCommand for iframe compatibility
+        copyCodeBtn.addEventListener('click', () => {
+            try {
+                codeEditor.select();
+                document.execCommand('copy');
+                window.getSelection()?.removeAllRanges();
+                showToast('Code copied to clipboard!', 'success');
+            } catch (err) {
+                showToast('Unable to copy code', 'warning');
+            }
+        });
+
+        // Download .html file
+        downloadBtn.addEventListener('click', () => {
+            try {
+                const compiled = buildCompiledHTML();
+                const blob = new Blob([compiled], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'index.html';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToast('Exported index.html', 'success');
+            } catch (err) {
+                showToast('Export failed', 'warning');
+            }
+        });
+
+        // --- Responsive Viewport Switcher ---
+        viewportBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                viewportBtns.forEach(b => {
+                    b.classList.remove('active', 'bg-slate-800', 'text-white');
+                    b.classList.add('text-slate-400');
+                });
+                btn.classList.add('active', 'bg-slate-800', 'text-white');
+                btn.classList.remove('text-slate-400');
+
+                const mode = btn.dataset.viewport;
+                if (mode === 'desktop') {
+                    iframeWrapper.classList.remove('p-4', 'sm:p-6');
+                    browserWindow.style.width = '100%';
+                    browserWindow.style.height = '100%';
+                    browserWindow.classList.remove('rounded-xl', 'border', 'border-slate-700');
+                    viewportDimensions.textContent = '100%';
+                } else if (mode === 'tablet') {
+                    iframeWrapper.classList.add('p-4', 'sm:p-6');
+                    browserWindow.style.width = '768px';
+                    browserWindow.style.maxWidth = '100%';
+                    browserWindow.style.height = '100%';
+                    browserWindow.classList.add('rounded-xl', 'border', 'border-slate-700');
+                    viewportDimensions.textContent = '768px';
+                } else if (mode === 'mobile') {
+                    iframeWrapper.classList.add('p-4', 'sm:p-6');
+                    browserWindow.style.width = '375px';
+                    browserWindow.style.maxWidth = '100%';
+                    browserWindow.style.height = '100%';
+                    browserWindow.classList.add('rounded-xl', 'border', 'border-slate-700');
+                    viewportDimensions.textContent = '375px';
+                }
+                setTimeout(updateFrameDimensionsReadout, 320);
+            });
+        });
+
+        // --- Mobile Tab Navigation ---
+        function setMobileTab(tab) {
+            if (tab === 'editor') {
+                mobileTabEditor.classList.add('bg-indigo-600', 'text-white');
+                mobileTabEditor.classList.remove('bg-slate-800', 'text-slate-400');
+                mobileTabPreview.classList.remove('bg-indigo-600', 'text-white');
+                mobileTabPreview.classList.add('bg-slate-800', 'text-slate-400');
+
+                editorPane.classList.remove('hidden');
+                editorPane.classList.add('flex');
+                previewPane.classList.add('hidden');
+                previewPane.classList.remove('flex');
+            } else {
+                mobileTabPreview.classList.add('bg-indigo-600', 'text-white');
+                mobileTabPreview.classList.remove('bg-slate-800', 'text-slate-400');
+                mobileTabEditor.classList.remove('bg-indigo-600', 'text-white');
+                mobileTabEditor.classList.add('bg-slate-800', 'text-slate-400');
+
+                previewPane.classList.remove('hidden');
+                previewPane.classList.add('flex');
+                editorPane.classList.add('hidden');
+                editorPane.classList.remove('flex');
+                renderPreview();
+            }
+        }
+
+        mobileTabEditor.addEventListener('click', () => setMobileTab('editor'));
+        mobileTabPreview.addEventListener('click', () => setMobileTab('preview'));
+
+        // Ensure desktop layout restores both panes if resized from mobile
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                editorPane.classList.remove('hidden');
+                editorPane.classList.add('flex');
+                previewPane.classList.remove('hidden');
+                previewPane.classList.add('flex');
+            } else {
+                editorPane.style.width = '';
+                previewPane.style.width = '';
+            }
+            updateFrameDimensionsReadout();
+        });
+
+        // --- Split-Pane Resizer Logic ---
+        let isResizing = false;
+
+        resizer.addEventListener('mousedown', (e) => {
+            isResizing = true;
+            dragOverlay.classList.remove('hidden');
+            document.body.classList.add('select-none', 'cursor-col-resize');
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isResizing) return;
+            const rect = workspace.getBoundingClientRect();
+            const offsetX = e.clientX - rect.left;
+            const percentage = (offsetX / rect.width) * 100;
+
+            if (percentage >= 20 && percentage <= 80) {
+                editorPane.style.width = `${percentage}%`;
+                previewPane.style.width = `${100 - percentage}%`;
+                updateFrameDimensionsReadout();
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (isResizing) {
+                isResizing = false;
+                dragOverlay.classList.add('hidden');
+                document.body.classList.remove('select-none', 'cursor-col-resize');
+            }
+        });
+
+        // --- Initial Boot ---
+        window.addEventListener('DOMContentLoaded', () => {
+            templateSelect.value = 'boilerplate';
+            codeEditor.value = TEMPLATES.boilerplate;
+            syncEditorUI();
+            updateHistoryButtons();
+            renderPreview();
+        });
+    </script>
+</body>
+</html>
